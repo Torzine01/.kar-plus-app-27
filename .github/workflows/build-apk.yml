@@ -1,3 +1,4 @@
+
 name: Build APK
 on:
   push:
@@ -19,8 +20,21 @@ jobs:
         run: npm install
       - name: Add Android project
         run: npx cap add android
+      - name: Create icon background
+        run: |
+          python3 - <<'PY'
+          import zlib,struct
+          w=h=1024
+          row=b'\x00'+bytes([0x2b,0x31,0x3b])*w
+          raw=row*h
+          def ch(t,d):
+              c=struct.pack('>I',len(d))+t+d
+              return c+struct.pack('>I',zlib.crc32(t+d)&0xffffffff)
+          png=b'\x89PNG\r\n\x1a\n'+ch(b'IHDR',struct.pack('>IIBBBBB',w,h,8,2,0,0,0))+ch(b'IDAT',zlib.compress(raw,9))+ch(b'IEND',b'')
+          open('assets/icon-background.png','wb').write(png)
+          PY
       - name: Generate icons
-        run: npx capacitor-assets generate --android --iconBackgroundColor '#2b313b' --iconBackgroundColorDark '#2b313b'
+        run: npx capacitor-assets generate --android
       - name: Permissions
         run: |
           M=android/app/src/main/AndroidManifest.xml
